@@ -207,15 +207,13 @@ final class Admin {
 	}
 
 	/**
-	 * Checks capability and nonce for an action.
-	 *
-	 * @param string $action Action suffix.
+	 * Stops a request from anyone who may not manage the store. Each action
+	 * checks its own nonce right after.
 	 */
-	private static function guard( string $action ): void {
+	private static function allowed(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( esc_html__( 'You do not have permission to manage Hanzo.', 'hanzo' ), 403 );
 		}
-		check_admin_referer( 'hanzo_' . $action );
 	}
 
 	/**
@@ -232,7 +230,8 @@ final class Admin {
 	 * Records the opt-in.
 	 */
 	public static function optin(): void {
-		self::guard( 'optin' );
+		self::allowed();
+		check_admin_referer( 'hanzo_optin' );
 		update_option(
 			Settings::OPTIN,
 			array(
@@ -249,7 +248,8 @@ final class Admin {
 	 * Saves the key and toggles.
 	 */
 	public static function save(): void {
-		self::guard( 'save' );
+		self::allowed();
+		check_admin_referer( 'hanzo_save' );
 		if ( ! Settings::opted() ) {
 			self::back( 'nokey' );
 		}
@@ -275,7 +275,8 @@ final class Admin {
 	 * Connects and schedules the first full sync.
 	 */
 	public static function connect(): void {
-		self::guard( 'connect' );
+		self::allowed();
+		check_admin_referer( 'hanzo_connect' );
 		if ( '' === Settings::key() ) {
 			self::back( 'nokey' );
 		}
@@ -291,7 +292,8 @@ final class Admin {
 	 * Schedules a full sync.
 	 */
 	public static function sync(): void {
-		self::guard( 'sync' );
+		self::allowed();
+		check_admin_referer( 'hanzo_sync' );
 		Sync::reconcile();
 		self::back( 'synced' );
 	}
@@ -300,7 +302,8 @@ final class Admin {
 	 * Disconnects, forgets the key and withdraws the opt-in.
 	 */
 	public static function disconnect(): void {
-		self::guard( 'disconnect' );
+		self::allowed();
+		check_admin_referer( 'hanzo_disconnect' );
 		Sync::remove();
 		foreach ( array( Settings::KEY, Settings::OPTIN, Settings::STATUS ) as $name ) {
 			delete_option( $name );

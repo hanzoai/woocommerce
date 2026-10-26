@@ -70,6 +70,7 @@ only secret is the per-shop one Hanzo seals at connect.
 
 ```
 php -l <file>                      # every PHP file
+phpcs                              # WPCS 3, reads phpcs.xml.dist
 phpunit --bootstrap tests/bootstrap.php tests
 node --test tests/pixel.test.mjs   # Node 20+
 ```

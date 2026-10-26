@@ -58,7 +58,7 @@
 	// type no plugin is deciding, and the default is no consent.
 	function grants() {
 		var g = { analytics: false, marketing: false, ads: false };
-		if (typeof window.wp_has_consent !== 'function' || typeof window.wp_consent_type === 'undefined') {
+		if (typeof window.wp_has_consent !== 'function' || typeof window.wp_consent_type !== 'string' || !window.wp_consent_type) {
 			return g;
 		}
 		g.analytics = !!window.wp_has_consent('statistics');

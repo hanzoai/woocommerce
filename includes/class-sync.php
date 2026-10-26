@@ -220,7 +220,7 @@ final class Sync {
 					$cursor[ $kind ] = $page['next'];
 					update_option( Settings::CURSOR, $cursor, false );
 					if ( time() - $start >= self::BUDGET ) {
-						if ( $page['full'] && function_exists( 'as_schedule_single_action' ) ) {
+						if ( function_exists( 'as_schedule_single_action' ) ) {
 							as_schedule_single_action( time() + 5, 'hanzo_push', array(), self::GROUP );
 						}
 						return;
@@ -280,21 +280,27 @@ final class Sync {
 	}
 
 	/**
-	 * The cursor after a page. Rows at the page's last timestamp are read
-	 * again by the next page unless every row shares the cursor's own
-	 * timestamp, which advances the offset instead; re-reading is harmless
-	 * because upserts are idempotent.
+	 * The cursor after a page. It moves to the page's last timestamp and the
+	 * rows at that timestamp are read again next time, which is harmless
+	 * because upserts are idempotent. A page whose rows all sit at the
+	 * cursor's own timestamp leaves the cursor where it is, so a row changed
+	 * since is still found, unless the page is full, which advances the offset
+	 * so the walk cannot stall.
 	 *
 	 * @param array{t:int,n:int,s:int} $cur   Cursor before.
 	 * @param int[]                    $times Modified times of the rows read, in order.
+	 * @param bool                     $full  Whether the page was full.
 	 * @return array{t:int,n:int,s:int}
 	 */
-	public static function advance( array $cur, array $times ): array {
+	public static function advance( array $cur, array $times, bool $full ): array {
 		if ( array() === $times ) {
 			return $cur;
 		}
 		$last = (int) end( $times );
 		if ( $last <= $cur['t'] ) {
+			if ( ! $full ) {
+				return $cur;
+			}
 			return array(
 				't' => $cur['t'],
 				'n' => $cur['n'] + count( $times ),
@@ -414,7 +420,7 @@ final class Sync {
 		}
 		return array(
 			'rows' => $rows,
-			'next' => self::advance( $cur, $times ),
+			'next' => self::advance( $cur, $times, count( $found ) >= self::PAGE ),
 			'full' => count( $found ) >= self::PAGE,
 		);
 	}
@@ -447,7 +453,7 @@ final class Sync {
 		}
 		return array(
 			'rows' => $rows,
-			'next' => self::advance( $cur, $times ),
+			'next' => self::advance( $cur, $times, count( $found ) >= self::PAGE ),
 			'full' => count( $found ) >= self::PAGE,
 		);
 	}
@@ -507,7 +513,7 @@ final class Sync {
 					's' => 0,
 				);
 		} else {
-			$next = self::advance( $cur, $times );
+			$next = self::advance( $cur, $times, $more );
 		}
 		return array(
 			'rows' => $rows,

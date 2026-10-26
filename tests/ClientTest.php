@@ -111,14 +111,14 @@ final class ClientTest extends TestCase {
 			'n' => 0,
 			's' => 0,
 		);
-		$this->assertSame( $zero, Sync::advance( $zero, array() ), 'an empty page leaves the cursor' );
+		$this->assertSame( $zero, Sync::advance( $zero, array(), false ), 'an empty page leaves the cursor' );
 		$this->assertSame(
 			array(
 				't' => 300,
 				'n' => 0,
 				's' => 0,
 			),
-			Sync::advance( $zero, array( 100, 200, 300, 300 ) ),
+			Sync::advance( $zero, array( 100, 200, 300, 300 ), false ),
 			'moves to the last time and re-reads rows at it'
 		);
 		$at = array(
@@ -132,9 +132,10 @@ final class ClientTest extends TestCase {
 				'n' => 3,
 				's' => 0,
 			),
-			Sync::advance( $at, array( 300, 300, 300 ) ),
-			'a page entirely at the cursor time advances the offset, so it cannot loop'
+			Sync::advance( $at, array( 300, 300, 300 ), true ),
+			'a full page entirely at the cursor time advances the offset, so it cannot loop'
 		);
+		$this->assertSame( $at, Sync::advance( $at, array( 300, 300 ), false ), 'a short page at the cursor time is read again, so a row changed since is not skipped' );
 	}
 
 	public function testConsentState(): void {

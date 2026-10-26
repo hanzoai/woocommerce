@@ -49,7 +49,7 @@ function browser({ page, consent, type, gpc, queued, key } = {}) {
 	if (consent) {
 		window.wp_has_consent = (c) => !!consent[c];
 	}
-	if (type) window.wp_consent_type = type;
+	if (type !== undefined) window.wp_consent_type = type;
 	const navigator = {
 		globalPrivacyControl: !!gpc,
 		sendBeacon: (url, blob) => { sent.push({ url, body: blob }); return true; }
@@ -92,6 +92,10 @@ test('no consent plugin: one anonymous page view and nothing stored', () => {
 test('consent API present but no consent type declared: no consent', () => {
 	const b = browser({ page: product, consent: { statistics: true } });
 	assert.equal(b.flush().length, 1);
+});
+
+test('consent API with an empty consent type: no consent', () => {
+	assert.equal(browser({ page: product, consent: { statistics: true }, type: '' }).flush().length, 1);
 });
 
 test('consent denied: only the anonymous page view', () => {

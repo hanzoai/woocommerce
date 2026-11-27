@@ -38,7 +38,21 @@ class Fake {
 	}
 
 	/**
-	 * Answers get_<field>().
+	 * Saved count.
+	 *
+	 * @var int
+	 */
+	public int $saves = 0;
+
+	/**
+	 * Order notes added.
+	 *
+	 * @var string[]
+	 */
+	public array $notes = array();
+
+	/**
+	 * Answers get_<field>() and set_<field>().
 	 *
 	 * @param string $name Method.
 	 * @param array  $args Arguments.
@@ -48,7 +62,40 @@ class Fake {
 		if ( str_starts_with( $name, 'get_' ) ) {
 			return $this->f[ substr( $name, 4 ) ] ?? null;
 		}
+		if ( str_starts_with( $name, 'set_' ) ) {
+			$this->f[ substr( $name, 4 ) ] = $args[0] ?? null;
+			return null;
+		}
 		throw new \BadMethodCallException( esc( $name ) );
+	}
+
+	/**
+	 * Updates meta by key.
+	 *
+	 * @param string $key   Key.
+	 * @param mixed  $value Value.
+	 */
+	public function update_meta_data( $key, $value ): void {
+		$this->m[ (string) $key ] = $value;
+	}
+
+	/**
+	 * Adds an order note.
+	 *
+	 * @param string $note        Note text.
+	 * @param int    $is_customer Customer-visible flag.
+	 */
+	public function add_order_note( $note, $is_customer = 0 ): int {
+		$this->notes[] = (string) $note . ':' . (int) $is_customer;
+		return count( $this->notes );
+	}
+
+	/**
+	 * Records a save and returns the id.
+	 */
+	public function save(): int {
+		++$this->saves;
+		return (int) ( $this->f['id'] ?? 0 );
 	}
 
 	/**

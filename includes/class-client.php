@@ -100,7 +100,47 @@ final class Client {
 			return new \WP_Error( 'hanzo_connect', 'no secret' );
 		}
 		Settings::bind( $secret );
+		update_option(
+			Settings::SOURCE,
+			array(
+				'source_id' => isset( $data['source_id'] ) && is_string( $data['source_id'] ) ? $data['source_id'] : '',
+				'org'       => isset( $data['org'] ) && is_string( $data['org'] ) ? $data['org'] : '',
+				'sync_mode' => isset( $data['sync_mode'] ) && is_string( $data['sync_mode'] ) ? $data['sync_mode'] : 'bidirectional',
+			),
+			false
+		);
 		return true;
+	}
+
+	/**
+	 * Pulls pending bidirectional outbound jobs for this shop from Hanzo Commerce.
+	 *
+	 * @param int $limit Maximum jobs to fetch.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function pull( int $limit = 50 ) {
+		$body = (string) wp_json_encode( array( 'limit' => max( 1, min( 100, $limit ) ) ) );
+		$res  = self::signed_post( '/v1/source/woocommerce/outbound', 'outbound.pull', $body, Sync::delivery( 'outbound.pull', $body ) );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		$data = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+		return is_array( $data ) && isset( $data['jobs'] ) && is_array( $data['jobs'] ) ? $data['jobs'] : array();
+	}
+
+	/**
+	 * Acknowledges applied outbound jobs so Hanzo records `last_synced_hash`.
+	 *
+	 * @param array<int,array{job_id:string,external_id:string}> $applied Applied results.
+	 * @return true|\WP_Error
+	 */
+	public static function ack( array $applied ) {
+		if ( array() === $applied ) {
+			return true;
+		}
+		$body = (string) wp_json_encode( array( 'ack' => $applied ) );
+		$res  = self::signed_post( '/v1/source/woocommerce/outbound', 'outbound.ack', $body, Sync::delivery( 'outbound.ack', $body ) );
+		return is_wp_error( $res ) ? $res : true;
 	}
 
 	/**
@@ -112,13 +152,27 @@ final class Client {
 	 * @return true|\WP_Error
 	 */
 	public static function send( string $topic, string $body, string $delivery ) {
+		$res = self::signed_post( '/v1/source/woocommerce/ingest', $topic, $body, $delivery );
+		return is_wp_error( $res ) ? $res : true;
+	}
+
+	/**
+	 * Sends one HMAC-signed POST to a WooCommerce source endpoint.
+	 *
+	 * @param string $path     API path.
+	 * @param string $topic    Topic.
+	 * @param string $body     Raw JSON.
+	 * @param string $delivery Delivery id.
+	 * @return array|\WP_Error
+	 */
+	private static function signed_post( string $path, string $topic, string $body, string $delivery ) {
 		if ( ! Settings::ready() ) {
 			return new \WP_Error( 'hanzo_ready', 'not connected' );
 		}
 		$shop = Settings::shop();
 		$t    = time();
-		$res  = self::post(
-			'/v1/source/woocommerce/ingest',
+		return self::post(
+			$path,
 			$body,
 			array(
 				'Authorization'     => 'Bearer ' . Settings::key(),
@@ -128,7 +182,6 @@ final class Client {
 				'X-Hanzo-Signature' => 't=' . $t . ',v1=' . self::sign( Settings::secret(), $t, $shop, $topic, $delivery, $body ),
 			)
 		);
-		return is_wp_error( $res ) ? $res : true;
 	}
 
 	/**

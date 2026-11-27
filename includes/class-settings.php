@@ -19,6 +19,7 @@ final class Settings {
 	public const KEY    = 'hanzo_key';
 	public const SECRET = 'hanzo_secret';
 	public const SHOP   = 'hanzo_shop';
+	public const SOURCE = 'hanzo_source';
 	public const PK     = 'hanzo_pk';
 	public const CURSOR = 'hanzo_cursor';
 	public const STATUS = 'hanzo_status';
@@ -33,7 +34,7 @@ final class Settings {
 	 * @return string[]
 	 */
 	public static function all(): array {
-		return array( self::OPTIN, self::KEY, self::SECRET, self::SHOP, self::PK, self::CURSOR, self::STATUS, self::PIXEL, self::ASK, self::SCHEMA, self::LOCK );
+		return array( self::OPTIN, self::KEY, self::SECRET, self::SHOP, self::SOURCE, self::PK, self::CURSOR, self::STATUS, self::PIXEL, self::ASK, self::SCHEMA, self::LOCK );
 	}
 
 	/**

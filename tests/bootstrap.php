@@ -39,6 +39,7 @@ require dirname( __DIR__ ) . '/includes/class-vault.php';
 require dirname( __DIR__ ) . '/includes/class-settings.php';
 require dirname( __DIR__ ) . '/includes/class-client.php';
 require dirname( __DIR__ ) . '/includes/class-shape.php';
+require dirname( __DIR__ ) . '/includes/class-apply.php';
 require dirname( __DIR__ ) . '/includes/class-sync.php';
 require dirname( __DIR__ ) . '/includes/class-consent.php';
 require dirname( __DIR__ ) . '/includes/class-pixel.php';

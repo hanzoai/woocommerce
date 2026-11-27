@@ -44,6 +44,7 @@ final class Sync {
 	 */
 	public static function hooks(): void {
 		add_action( 'hanzo_push', array( self::class, 'run' ) );
+		add_action( 'hanzo_pull', array( self::class, 'pull' ) );
 		add_action( 'hanzo_reconcile', array( self::class, 'reconcile' ) );
 		add_action( 'hanzo_gone', array( self::class, 'gone' ), 10, 2 );
 		add_action( 'hanzo_erase', array( self::class, 'erase' ) );
@@ -74,6 +75,9 @@ final class Sync {
 	 * Schedules one push. Many hints before it runs collapse into it.
 	 */
 	public static function hint(): void {
+		if ( Apply::applying() ) {
+			return;
+		}
 		if ( Settings::ready() && function_exists( 'as_enqueue_async_action' ) ) {
 			as_enqueue_async_action( 'hanzo_push', array(), self::GROUP, true );
 		}
@@ -85,6 +89,9 @@ final class Sync {
 	 * @param int $user User id.
 	 */
 	public static function touch( $user ): void {
+		if ( Apply::applying() ) {
+			return;
+		}
 		$user = (int) $user;
 		if ( Settings::ready() && self::shopper( $user ) ) {
 			update_user_meta( $user, self::CHANGED, time() );
@@ -227,8 +234,37 @@ final class Sync {
 					}
 				} while ( $page['full'] );
 			}
+			self::pull_batch();
 		} finally {
 			self::unlock();
+		}
+	}
+
+	/**
+	 * Pulls and applies pending bidirectional updates from Hanzo Commerce.
+	 */
+	public static function pull(): void {
+		if ( ! Settings::ready() || ! self::lock() ) {
+			return;
+		}
+		try {
+			self::pull_batch();
+		} finally {
+			self::unlock();
+		}
+	}
+
+	/**
+	 * Pulls one batch of outbound jobs while holding the sync lock and acks them.
+	 */
+	private static function pull_batch(): void {
+		$jobs = Client::pull( self::PAGE );
+		if ( is_wp_error( $jobs ) || array() === $jobs ) {
+			return;
+		}
+		$outcome = Apply::batch( $jobs );
+		if ( ! empty( $outcome['applied'] ) ) {
+			Client::ack( $outcome['applied'] );
 		}
 	}
 

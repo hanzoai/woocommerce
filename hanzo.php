@@ -30,6 +30,7 @@ require_once __DIR__ . '/includes/class-vault.php';
 require_once __DIR__ . '/includes/class-settings.php';
 require_once __DIR__ . '/includes/class-client.php';
 require_once __DIR__ . '/includes/class-shape.php';
+require_once __DIR__ . '/includes/class-apply.php';
 require_once __DIR__ . '/includes/class-sync.php';
 require_once __DIR__ . '/includes/class-consent.php';
 require_once __DIR__ . '/includes/class-privacy.php';

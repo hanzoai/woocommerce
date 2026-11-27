@@ -131,6 +131,7 @@ final class Admin {
 		$key       = Settings::key();
 		$connected = '' !== Settings::secret();
 		$status    = get_option( Settings::STATUS );
+		$source    = get_option( Settings::SOURCE );
 		$post      = esc_url( admin_url( 'admin-post.php' ) );
 
 		echo '<h2>' . esc_html__( 'Connection', 'hanzo' ) . '</h2><table class="form-table" role="presentation">';
@@ -145,7 +146,16 @@ final class Admin {
 				esc_html( wp_date( 'Y-m-d H:i', (int) $status['at'] ) )
 			);
 		}
-		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Shop id', 'hanzo' ) . '</th><td><code>' . esc_html( Settings::shop() ) . '</code></td></tr></table>';
+		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Shop id', 'hanzo' ) . '</th><td><code>' . esc_html( Settings::shop() ) . '</code>';
+		if ( $connected && is_array( $source ) && ! empty( $source['source_id'] ) ) {
+			printf(
+				' &middot; <code>%1$s</code> (%2$s, %3$s)',
+				esc_html( (string) $source['source_id'] ),
+				esc_html( (string) ( $source['org'] ?? '' ) ),
+				esc_html( (string) ( $source['sync_mode'] ?? 'bidirectional' ) )
+			);
+		}
+		echo '</td></tr></table>';
 
 		echo '<form method="post" action="' . $post . '"><input type="hidden" name="action" value="hanzo_save" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 		wp_nonce_field( 'hanzo_save' );
@@ -305,7 +315,7 @@ final class Admin {
 		self::allowed();
 		check_admin_referer( 'hanzo_disconnect' );
 		Sync::remove();
-		foreach ( array( Settings::KEY, Settings::OPTIN, Settings::STATUS ) as $name ) {
+		foreach ( array( Settings::KEY, Settings::OPTIN, Settings::STATUS, Settings::SOURCE ) as $name ) {
 			delete_option( $name );
 		}
 		foreach ( array( Settings::PIXEL, Settings::ASK, Settings::SCHEMA ) as $name ) {

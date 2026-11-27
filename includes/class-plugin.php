@@ -21,6 +21,7 @@ final class Plugin {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		Apply::hooks();
 		Sync::hooks();
 		Consent::hooks();
 		Privacy::hooks();
